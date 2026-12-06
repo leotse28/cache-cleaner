@@ -3,6 +3,7 @@
 mod engine;
 mod ipc;
 mod scheduler;
+#[cfg(not(target_env = "msvc"))]
 mod msvc_crt;
 mod store;
 

@@ -14,7 +14,8 @@ wv2-profile*/
 junk-cleaner.exe.WebView2/
 
 # machine-specific build config (absolute paths)
-/.cargo/
+# /.cargo/  (config.toml is tracked: the MSVC section is portable)
+
 /lib/
 
 # session & screenshots

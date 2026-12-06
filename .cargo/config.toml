@@ -1,0 +1,4 @@
+[target.x86_64-pc-windows-msvc]
+# Primary toolchain. Static-link the MSVC CRT so the exe needs no
+# VCRUNTIME140.dll on the target machine.
+rustflags = ["-C", "target-feature=+crt-static"]

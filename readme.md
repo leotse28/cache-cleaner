@@ -32,23 +32,49 @@ Windows 清理电脑垃圾工具。Rust 后端 + WebView2 前端，单文件便�
 
 ### 环境
 
-- Rust 工具链 `stable-x86_64-pc-windows-gnu`（GNU，非 msvc——本机无 Windows SDK 库文件）
-- MinGW w64devkit（提供 gcc / ld / windres）
-- Python + Pillow（生成图标，可选）
+**主工具链：MSVC**（`stable-x86_64-pc-windows-msvc`）
 
+- Visual Studio 2022 Build Tools 或 Community（提供 `cl.exe` / `link.exe`）
+- Windows 10/11 SDK（提供 `rc.exe` 与 `kernel32.lib` 等导入库）
+
+**备用工具链：GNU**（`stable-x86_64-pc-windows-gnu`）
+
+- MinGW w64devkit（提供 gcc / ld / windres）
+- 无 VS / Windows SDK 时使用
+
+```powershell
+# 切换主备
+rustup default stable-x86_64-pc-windows-msvc   # MSVC 为主
+rustup default stable-x86_64-pc-windows-gnu    # GNU 为主
+```
+
+两个工具链都能产出**零依赖单文件 exe**，差异：
+
+| | MSVC（主） | GNU（备） |
+|---|---|---|
+| exe 体积 | ~1.3 MB | ~5.2 MB |
+| 资源编译 | `rc.exe` | `windres` |
+| CRT | 静态链接（`+crt-static`） | MinGW CRT |
+| 额外依赖 | 无 | 无 |
+| 中文路径 | 支持 | 不支持（MinGW ld 限制） |
 ### 步骤
 
 ```powershell
-# 1. 环境变量
 $env:CARGO_HOME = "<rustenv>\cargo"
 $env:RUSTUP_HOME = "<rustenv>\rustup"
-$env:Path = "$env:CARGO_HOME\bin;C:\MinGW\w64devkit\bin;$env:Path"
-$env:LIBRARY_PATH = "<rustenv>\lib"
+$env:Path = "$env:CARGO_HOME\bin;$env:Path"
 
-# 2. 构建（项目路径必须为纯 ASCII——MinGW ld 无法处理中文路径）
+# MSVC 主路径（.cargo/config.toml 已带 +crt-static）
+cargo build --release --target x86_64-pc-windows-msvc
+
+# GNU 备用路径
+$env:Path = "C:\MinGW\w64devkit\bin;$env:Path"
+$env:LIBRARY_PATH = "<rustenv>\lib"
 cargo build --release --target x86_64-pc-windows-gnu
 ```
 
+> **ASCII 路径**：GNU 工具链的 MinGW ld 无法处理中文路径，GNU 构建需把源码
+> 复制到纯 ASCII 目录。MSVC 无此限制。
 ### 交付
 
 ```
