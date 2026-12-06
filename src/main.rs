@@ -3,6 +3,7 @@
 mod engine;
 mod ipc;
 mod scheduler;
+mod msvc_crt;
 mod store;
 
 use std::cell::RefCell;

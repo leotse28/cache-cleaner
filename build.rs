@@ -12,4 +12,8 @@ fn main() {
     assert!(status.success(), "windres failed");
     println!("cargo:rustc-link-arg-bins={}", obj);
     println!("cargo:rerun-if-changed={}", rc);
+    // The statically linked WebView2Loader pulls in these Win32 imports
+    for lib in ["ole32", "shlwapi", "oleaut32", "advapi32", "user32", "gdi32", "shell32", "version"] {
+        println!("cargo:rustc-link-lib={}", lib);
+    }
 }

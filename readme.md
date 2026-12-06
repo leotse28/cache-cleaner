@@ -33,7 +33,7 @@ Windows 清理电脑垃圾工具。Rust 后端 + WebView2 前端，单文件便�
 ### 环境
 
 - Rust 工具链 `stable-x86_64-pc-windows-gnu`（GNU，非 msvc——本机无 Windows SDK 库文件）
-- MinGW w64devkit（提供 gcc / windres）
+- MinGW w64devkit（提供 gcc / ld / windres）
 - Python + Pillow（生成图标，可选）
 
 ### 步骤
@@ -52,19 +52,36 @@ cargo build --release --target x86_64-pc-windows-gnu
 ### 交付
 
 ```
-junk-cleaner.exe        # 主程序（含嵌入 icon）
-WebView2Loader.dll      # 必须与 exe 同目录，否则 0xC0000135
-data/                   # 运行时生成：config.json + history.json
+junk-cleaner.exe    # 单文件，无需任何依赖 DLL
+data/               # 运行时生成：config.json + history.json
 ```
 
-从 `target\...\build\webview2-com-sys\*/out/x64/` 复制 `WebView2Loader.dll` 到 exe 旁。
+**WebView2 加载器已静态链接**，exe 可直接拷到任意 Windows 机器运行，
+不需要随附 `WebView2Loader.dll`（目标机器仍需已安装 WebView2 Runtime，
+Windows 10/11 通常随 Edge 自带）。
 
 ### 构建要点
 
 - **GNU 工具链**：msvc 需 Windows SDK 库文件，本机缺失，故用 gnu
 - **LIBRARY_PATH**：`rustflags -L` 对 build script 链接不生效，环境变量是唯一可靠方案
 - **ASCII 路径**：MinGW ld 无法处理中文路径，需复制到纯 ASCII 目录构建
-- **icon 嵌入**：`build.rs` 用 `windres` 编译 `app.rc` 嵌入 `app.ico`（Explorer/任务栏）；标题栏与任务栏按钮另需 `Icon::from_rgba` + `with_window_icon` + `set_taskbar_icon`
+- **icon 嵌入**：`build.rs` 用 `windres` 编译 `app.rc` 嵌入 `app.ico`（Explorer/任务栏）；
+  标题栏与任务栏按钮另需 `Icon::from_rgba` + `with_window_icon` + `set_taskbar_icon`
+
+### 静态链接 WebView2 加载器
+
+`webview2-com-sys` 按 `target_env` 硬编码选择加载器：msvc 用静态库，
+其他工具链一律用动态 DLL。本项目被 GNU 工具链限制，因此：
+
+1. `vendor/webview2-com-sys` 内嵌一份打过补丁的 crate，把
+   `cfg_attr(target_env = "msvc", ...)` 换成无条件
+   `#[link(name = "WebView2LoaderStatic", kind = "static")]`，
+   并在 `Cargo.toml` 用 `[patch.crates-io]` 指向它。
+2. GNU 版 rustc 只按 `lib<name>.a` 解析静态库，故补丁后的 build.rs 额外把
+   `WebView2LoaderStatic.lib` 复制一份为 `libWebView2LoaderStatic.a`。
+3. 该静态库由 MSVC 编译，引用了 MinGW 未导出的符号，由 `src/msvc_crt.rs` 补齐：
+   /GS 栈 cookie、线程安全静态初始化助手、MSVC STL 的 `std::nothrow`
+   与 placement new/delete。
 
 ## 使用
 
@@ -83,6 +100,9 @@ src/
   ipc.rs        IPC 协议分发（scan/clean/config/history/whitelist/schedule/diskinfo）
   store.rs      config.json / history.json 持久化
   scheduler.rs  schtasks 注册/取消/查询
+  msvc_crt.rs     MSVC CRT/STL 符号补齐（静态链接 WebView2 加载器所需）
+vendor/
+  webview2-com-sys  打过补丁的 crate：无条件静态链接加载器
 ui/
   index.html    布局（磁盘概览 / 类别面板 / 操作区 / 历史 / 白名单 / 计划任务）
   style.css     设计令牌（品牌蓝 #2563EB、圆角 12px、柔和阴影）
