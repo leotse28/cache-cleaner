@@ -196,3 +196,44 @@ MIT
 - 仓库：https://github.com/leotse28/cache-cleaner
 - Release：https://github.com/leotse28/cache-cleaner/releases/tag/v0.1.0
 - asset：cache-cleaner-v0.1.0-x86_64.exe（5.22 MB，sha256 6d5bf63b...）
+
+
+---
+
+## v4 迭代日志（2026-12-07）
+
+### 触发
+用户要求把 Rust 工具链从 GNU 主/MSVC 备，切换为 **MSVC 主 / GNU 备**。
+
+### 背景
+此前 MSVC 不可用（无 Windows SDK 库文件）。现在本机已装 VS 2022 Community
+（MSVC 14.36.32532）+ Windows SDK 10.0.19041.0（453 个 x64 导入库），
+`rustc +stable-x86_64-pc-windows-msvc` 可正常编译链接。
+
+### 改动
+1. `build.rs` 工具链感知：GNU 用 `windres`，MSVC 用 `rc.exe`（自动定位
+   Windows Kits 下最新版本），icon 嵌入两种工具链都生效。
+2. `.cargo/config.toml` 纳入版本库，仅含**可移植**的 MSVC 段
+   （`+crt-static`）；机器相关的 GNU 链接器路径从 config 移除，
+   GNU 构建只需 MinGW 在 PATH。
+3. `src/msvc_crt.rs` 用 `#[cfg(not(target_env = "msvc"))]` 门控：
+   MSVC 提供这些符号，stub 会与之冲突（LNK2005）。
+4. `rustup default stable-x86_64-pc-windows-msvc` 设为默认。
+
+### 结果对比
+| | MSVC（主） | GNU（备） |
+|---|---|---|
+| exe 体积 | **1.33 MB** | 5.22 MB |
+| WebView2Loader 依赖 | 无 | 无 |
+| VCRUNTIME140 依赖 | **无**（+crt-static） | 无 |
+| 资源编译 | rc.exe | windres |
+
+### 验证（MSVC 产物）
+- objdump：仅系统 DLL，无 WebView2Loader / VCRUNTIME。
+- 纯净目录（仅 exe）：GUI 启动 12s 存活；`--auto` 无头清理 8 类、释放 212 MB。
+- selftest：total=true（3 项全过）。
+- GNU 备用链路：仍可构建（5.22 MB，无 WebView2Loader 依赖）。
+
+### 发布
+- Release v0.1.0 asset 已替换为 MSVC 构建（1.33 MB，
+  sha256 2f9b1b99...），与本地 exe 一致。
