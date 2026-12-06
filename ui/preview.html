@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>清理电脑垃圾 - 设计预览 v2</title>
+<style>
+:root {
+  --bg: #F7F8FA;
+  --card: #FFFFFF;
+  --border: #E5E7EB;
+  --primary: #2563EB;
+  --primary-hover: #1D4ED8;
+  --danger: #DC2626;
+  --danger-hover: #B91C1C;
+  --success: #10B981;
+  --warn: #D97706;
+  --text: #111827;
+  --text2: #6B7280;
+  --text3: #9CA3AF;
+  --radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04);
+  --shadow-lg: 0 10px 30px rgba(0,0,0,.12);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: "Segoe UI", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); font-size: 14px; }
+#app { max-width: 1100px; margin: 0 auto; padding: 24px; }
+header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.brand { display: flex; align-items: center; gap: 12px; }
+.brand-icon { width: 40px; height: 40px; border-radius: 10px; background: linear-gradient(135deg, #1D4ED8, #3B82F6); display: flex; align-items: center; justify-content: center; color: #fff; }
+.brand h1 { font-size: 20px; font-weight: 600; }
+.brand p { font-size: 12px; color: var(--text2); }
+.disk-card { background: linear-gradient(135deg, #1E3A8A, #2563EB); border-radius: var(--radius); padding: 20px 24px; color: #fff; margin-bottom: 20px; box-shadow: var(--shadow-lg); }
+.disk-card .disk-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 12px; }
+.disk-card .disk-label { font-size: 13px; opacity: .9; }
+.disk-card .disk-nums { font-size: 24px; font-weight: 700; }
+.disk-card .disk-nums small { font-size: 13px; font-weight: 400; opacity: .8; }
+.disk-bar { height: 8px; background: rgba(255,255,255,.25); border-radius: 4px; overflow: hidden; display: flex; }
+.disk-bar-used { height: 100%; background: #fff; }
+.disk-bar-clean { height: 100%; background: #FBBF24; }
+.disk-legend { display: flex; gap: 20px; margin-top: 10px; font-size: 12px; opacity: .95; }
+.disk-legend .dot { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.layout { display: grid; grid-template-columns: 340px 1fr; gap: 20px; }
+.card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 18px; }
+.card h2 { font-size: 15px; font-weight: 600; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; }
+.card h2 .hint { font-size: 12px; color: var(--text3); font-weight: 400; }
+.cat-item { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; transition: background .15s; }
+.cat-item:hover { background: #F3F4F6; }
+.cat-item.checked { background: #EFF6FF; }
+.cat-check { width: 18px; height: 18px; border-radius: 5px; border: 2px solid #D1D5DB; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .15s; }
+.cat-item.checked .cat-check { background: var(--primary); border-color: var(--primary); }
+.cat-item.checked .cat-check::after { content: "✓"; color: #fff; font-size: 12px; font-weight: 700; }
+.cat-icon { width: 20px; height: 20px; color: var(--text2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.cat-item.checked .cat-icon { color: var(--primary); }
+.cat-icon svg { width: 18px; height: 18px; }
+.cat-name { flex: 1; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cat-size { font-size: 12px; color: var(--text2); white-space: nowrap; }
+.cat-bar { width: 60px; height: 4px; background: #E5E7EB; border-radius: 2px; overflow: hidden; flex-shrink: 0; }
+.cat-bar-fill { height: 100%; background: var(--primary); border-radius: 2px; }
+.actions { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+.btn { padding: 9px 18px; border-radius: 8px; border: 1px solid var(--border); background: #fff; cursor: pointer; font-size: 14px; font-weight: 500; transition: all .15s; display: inline-flex; align-items: center; gap: 6px; }
+.btn:hover { background: #F9FAFB; }
+.btn.primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+.btn.primary:hover { background: var(--primary-hover); }
+.btn.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+.btn.danger:hover { background: var(--danger-hover); }
+.btn.danger:disabled { background: #FCA5A5; border-color: #FCA5A5; cursor: not-allowed; }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--text2); }
+.btn.ghost:hover { background: #F3F4F6; }
+.btn:disabled { opacity: .5; cursor: not-allowed; }
+.summary { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: #F9FAFB; border-radius: 8px; margin-bottom: 12px; }
+.summary .big { font-size: 18px; font-weight: 700; color: var(--primary); }
+.summary .sub { font-size: 12px; color: var(--text2); }
+.items { list-style: none; max-height: 320px; overflow-y: auto; }
+.items li { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 6px; font-size: 12px; color: #4B5563; }
+.items li:nth-child(odd) { background: #FAFAFB; }
+.items li .tag { font-size: 10px; padding: 1px 6px; border-radius: 4px; background: #EFF6FF; color: var(--primary); flex-shrink: 0; }
+.items li .tag.warn { background: #FEF2F2; color: var(--danger); }
+.items li .p { flex: 1; word-break: break-all; }
+.items li .s { color: var(--text2); flex-shrink: 0; }
+.empty { text-align: center; padding: 40px 20px; color: var(--text3); }
+.empty .e-icon { font-size: 36px; margin-bottom: 10px; }
+.empty p { font-size: 13px; }
+.history { margin-top: 20px; }
+.history table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.history th { text-align: left; padding: 8px 10px; color: var(--text3); font-weight: 500; border-bottom: 1px solid var(--border); }
+.history td { padding: 8px 10px; border-bottom: 1px solid #F3F4F6; color: #4B5563; }
+.history .ok { color: var(--success); }
+.history .warn { color: var(--warn); }
+.wl-add { display: flex; gap: 8px; margin-top: 14px; }
+.wl-add input { flex: 1; padding: 7px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 12px; }
+.wl-note { margin-top: 8px; font-size: 11px; color: var(--text3); }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="22" height="22"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M12 6v6l4 2"/></svg>
+      </div>
+      <div>
+        <h1>清理电脑垃圾</h1>
+        <p>安全清理 · 预览确认 · 不可逆操作单独警示</p>
+      </div>
+    </div>
+    <div style="font-size:12px;color:var(--text2)">上次清理：今天 10:24 · 释放 1.2 GB</div>
+  </header>
+
+  <div class="disk-card">
+    <div class="disk-top">
+      <span class="disk-label">C: 盘空间</span>
+      <span class="disk-nums">356.2 GB <small>/ 512 GB 已用</small></span>
+    </div>
+    <div class="disk-bar">
+      <div class="disk-bar-used" style="width:66%"></div>
+      <div class="disk-bar-clean" style="width:3.6%"></div>
+    </div>
+    <div class="disk-legend">
+      <span><span class="dot" style="background:#fff"></span>已用 352.8 GB</span>
+      <span><span class="dot" style="background:#FBBF24"></span>可清理 3.42 GB</span>
+      <span>剩余 155.8 GB</span>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="card">
+      <h2>清理类别 <span class="hint">勾选要清理的</span></h2>
+      <div id="cats">
+        <div class="cat-item checked"><div class="cat-check"></div><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/></svg></div><div class="cat-name">临时文件</div><div class="cat-size">1.05 GB</div><div class="cat-bar"><div class="cat-bar-fill" style="width:31%"></div></div></div>
+        <div class="cat-item"><div class="cat-check"></div><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3v5h-5"/></svg></div><div class="cat-name">Windows 更新缓存</div><div class="cat-size">820 MB</div><div class="cat-bar"><div class="cat-bar-fill" style="width:24%"></div></div></div>
+        <div class="cat-item"><div class="cat-check"></div><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18"/></svg></div><div class="cat-name">浏览器缓存</div><div class="cat-size">640 MB</div><div class="cat-bar"><div class="cat-bar-fill" style="width:19%"></div></div></div>
+        <div class="cat-item"><div class="cat-check"></div><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg></div><div class="cat-name">回收站</div><div class="cat-size">310 MB</div><div class="cat-bar"><div class="cat-bar-fill" style="width:9%"></div></div></div>
+        <div class="cat-item"><div class="cat-check"></div><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 15l-5-5-9 9"/></svg></div><div class="cat-name">缩略图/图标缓存</div><div class="cat-size">96 MB</div><div class="cat-bar"><div class="cat-bar-fill" style="width:3%"></div></div></div>
+        <div class="cat-item"><div class="cat-check"></div><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12h4l2-6 4 12 2-6h6"/></svg></div><div class="cat-name">崩溃转储/日志</div><div class="cat-size">210 MB</div><div class="cat-bar"><div class="cat-bar-fill" style="width:6%"></div></div></div>
+        <div class="cat-item"><div class="cat-check"></div><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 8l-9-5-9 5 9 5 9-5z"/><path d="M3 8v8l9 5 9-5V8"/></svg></div><div class="cat-name">包管理器缓存</div><div class="cat-size">1.30 GB</div><div class="cat-bar"><div class="cat-bar-fill" style="width:38%"></div></div></div>
+        <div class="cat-item"><div class="cat-check"></div><div class="cat-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V6a2 2 0 0 1 2-2h9l5 5v11z"/><path d="M14 4v6h6"/></svg></div><div class="cat-name">旧日志文件</div><div class="cat-size">45 MB</div><div class="cat-bar"><div class="cat-bar-fill" style="width:1%"></div></div></div>
+      </div>
+      <div class="wl-add">
+        <input placeholder="添加白名单路径...">
+        <button class="btn" style="padding:7px 12px">添加</button>
+      </div>
+      <div class="wl-note">白名单：System32、WinSxS、Program Files 等已内置保护</div>
+    </div>
+
+    <div>
+      <div class="card">
+        <div class="actions">
+          <button class="btn primary">⚡ 一键智能清理</button>
+          <button class="btn">🔍 扫描</button>
+          <button class="btn danger">🧹 清理选中</button>
+          <button class="btn ghost">📋 历史</button>
+        </div>
+        <div class="summary">
+          <div><div class="big">3.42 GB</div><div class="sub">可清理 · 8 类</div></div>
+          <div style="font-size:12px;color:var(--text2)">扫描完成 · 3130 项</div>
+        </div>
+        <ul class="items">
+          <li><span class="tag">temp</span><span class="p">C:\Users\BY\AppData\Local\Temp\bun-1400144635-144a5c35fc4d6bf.dll</span><span class="s">8.86 MB</span></li>
+          <li><span class="tag">temp</span><span class="p">C:\Users\BY\AppData\Local\Temp\bun-1400144635-3cba9b8dc4fa4e45.node</span><span class="s">506 KB</span></li>
+          <li><span class="tag">winupdate</span><span class="p">C:\Windows\SoftwareDistribution\Download\a1b2c3d4\update.cab</span><span class="s">120 MB</span></li>
+          <li><span class="tag">browser</span><span class="p">C:\Users\BY\AppData\Local\Google\Chrome\User Data\Default\Cache\f_000001</span><span class="s">4.2 MB</span></li>
+          <li><span class="tag warn">recycle</span><span class="p">回收站 · 不可逆操作</span><span class="s">310 MB</span></li>
+          <li><span class="tag">pkgcache</span><span class="p">C:\Users\BY\.cargo\registry\cache\serde-1.0.229.crate</span><span class="s">212 KB</span></li>
+        </ul>
+      </div>
+
+      <div class="card history">
+        <h2>清理历史 <span class="hint">最近 5 次</span></h2>
+        <table>
+          <thead><tr><th>时间</th><th>类别</th><th>释放</th><th>状态</th></tr></thead>
+          <tbody>
+            <tr><td>今天 10:24</td><td>临时文件、浏览器缓存</td><td>1.2 GB</td><td class="ok">✓ 成功</td></tr>
+            <tr><td>昨天 21:03</td><td>包管理器缓存</td><td>860 MB</td><td class="ok">✓ 成功</td></tr>
+            <tr><td>3 天前</td><td>Windows 更新缓存</td><td>0 B</td><td class="warn">⚠ 需管理员</td></tr>
+            <tr><td>上周</td><td>回收站</td><td>2.1 GB</td><td class="ok">✓ 成功</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

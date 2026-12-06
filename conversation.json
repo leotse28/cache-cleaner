@@ -1,0 +1,7 @@
+{
+  "session": "清理电脑垃圾",
+  "purpose": "Windows 清理电脑垃圾工具（Rust + WebView2）：dry-run 预览 + 二次确认 + 白名单 + 计划任务",
+  "created": "2026-12-06",
+  "updated": "2026-12-06",
+  "status": "v2 已交付，已发布到 GitHub cache-cleaner"
+}

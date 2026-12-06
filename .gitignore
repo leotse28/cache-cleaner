@@ -1,0 +1,29 @@
+# build artifacts
+/target/
+junk-cleaner-build/
+
+# build binaries (shipped via GitHub Release, not in git)
+*.exe
+WebView2Loader.dll
+
+# runtime data (user whitelist / history)
+/data/
+
+# WebView2 profiles & runtime data
+wv2-profile*/
+junk-cleaner.exe.WebView2/
+
+# machine-specific build config (absolute paths)
+/.cargo/
+/lib/
+
+# session & screenshots
+.conversation.json
+shot-*.png
+preview-shot*.png
+selftest-result.json
+
+# OS junk
+Thumbs.db
+desktop.ini
+.DS_Store

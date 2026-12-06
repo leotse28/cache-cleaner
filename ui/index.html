@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>清理电脑垃圾</title>
+<style>/*__STYLE__*/</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20z"/><path d="M12 6v6l4 2"/></svg>
+      </div>
+      <div>
+        <h1>清理电脑垃圾</h1>
+        <p>安全清理 · 预览确认 · 不可逆操作单独警示</p>
+      </div>
+    </div>
+    <div id="lastClean" class="last-clean"></div>
+  </header>
+
+  <!-- 磁盘概览（多盘） -->
+  <div id="diskCards" class="disk-cards"></div>
+
+  <div class="layout">
+    <!-- 左：类别 -->
+    <div class="card">
+      <h2>清理类别 <span class="hint">勾选要清理的</span></h2>
+      <div id="categories" class="cats"></div>
+      <div class="wl-add">
+        <input id="wlInput" placeholder="添加白名单路径..." />
+        <button id="wlAddBtn" class="btn sm">添加</button>
+      </div>
+      <div id="wlList" class="wl-list"></div>
+      <div class="wl-note">白名单：System32、WinSxS、Program Files 等已内置保护</div>
+    </div>
+
+    <!-- 右：操作 + 结果 + 历史 -->
+    <div>
+      <div class="card">
+        <div class="actions">
+          <button id="smartBtn" class="btn primary">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M13 2L4 14h6l-1 8 9-12h-6l1-8z"/></svg>
+            一键智能清理
+          </button>
+          <button id="scanBtn" class="btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg>
+            扫描
+          </button>
+          <button id="cleanBtn" class="btn danger" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/></svg>
+            清理选中
+          </button>
+          <button id="historyBtn" class="btn ghost">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 5h18v14H3z"/><path d="M3 9h18"/></svg>
+            历史
+          </button>
+        </div>
+        <div id="summary" class="summary hidden"></div>
+        <div id="emptyState" class="empty">
+          <div class="e-icon">🔍</div>
+          <p>点击"扫描"查看可清理项</p>
+        </div>
+        <div id="cleanStatus" class="clean-status"></div>
+        <ul id="items" class="items hidden"></ul>
+      </div>
+
+      <div id="historyCard" class="card history hidden">
+        <h2>清理历史 <span class="hint">最近 5 次</span></h2>
+        <table>
+          <thead><tr><th>时间</th><th>类别</th><th>释放</th><th>状态</th></tr></thead>
+          <tbody id="historyBody"></tbody>
+        </table>
+      </div>
+
+      <div id="scheduleCard" class="card schedule">
+        <h2>计划任务 <span class="hint">定时自动清理安全类别</span></h2>
+        <div class="sched-row">
+          <label class="switch">
+            <input type="checkbox" id="schedEnabled" />
+            <span class="slider"></span>
+          </label>
+          <span class="sched-label">启用定时清理</span>
+          <span id="schedState" class="sched-state"></span>
+        </div>
+        <div class="sched-options">
+          <select id="schedFreq">
+            <option value="daily">每日</option>
+            <option value="weekly">每周</option>
+          </select>
+          <input type="time" id="schedTime" value="03:00" />
+          <button id="schedSave" class="btn sm">保存</button>
+        </div>
+        <div id="schedStatus" class="sched-status"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 确认弹窗 -->
+<div id="confirmModal" class="modal hidden">
+  <div class="modal-box">
+    <h3 id="confirmTitle">确认清理</h3>
+    <p id="confirmText"></p>
+    <div id="confirmWarn" class="m-warn hidden"></div>
+    <div class="actions">
+      <button id="confirmOk" class="btn danger">确认清理</button>
+      <button id="confirmCancel" class="btn">取消</button>
+    </div>
+  </div>
+</div>
+
+<!-- 历史弹窗 -->
+<div id="historyModal" class="modal hidden">
+  <div class="modal-box wide">
+    <h3>清理历史</h3>
+    <div class="m-scroll">
+      <table>
+        <thead><tr><th>时间</th><th>类别</th><th>释放</th><th>状态</th></tr></thead>
+        <tbody id="historyModalBody"></tbody>
+      </table>
+    </div>
+    <div class="actions">
+      <button id="historyClose" class="btn">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>/*__SCRIPT__*/</script>
+</body>
+</html>
