@@ -118,3 +118,55 @@ ui/
 ## License
 
 MIT
+
+
+---
+
+## v3 迭代日志（2026-12-07）
+
+### 触发
+用户把 exe 拷到新电脑，报 0xC0000135（找不到 WebView2Loader.dll）。要求把加载器编译进 exe。
+
+### 根因链
+`webview2-com-sys` 按 `target_env` **硬编码**选择加载器：
+```rust
+#[cfg_attr(target_env = "msvc", link(name = "WebView2LoaderStatic", kind = "static"))]
+#[cfg_attr(not(target_env = "msvc"), link(name = "WebView2Loader.dll"))]
+```
+本机被 GNU 工具链限制（无 Windows SDK 库文件），所以永远走动态 DLL 分支。
+
+### 解法（三步）
+1. `vendor/webview2-com-sys`：内嵌打过补丁的 crate，无条件静态链接；`Cargo.toml` 用 `[patch.crates-io]` 指向它。
+2. GNU 版 rustc 只按 `lib<name>.a` 解析静态库，故补丁后的 build.rs 额外把 `WebView2LoaderStatic.lib` 复制一份为 `libWebView2LoaderStatic.a`。
+3. `src/msvc_crt.rs` 补齐 MSVC 符号（MinGW 未导出）。
+
+### v3 新增的坑
+
+#### 坑 14：GNU rustc 只认 lib<name>.a
+- 现象：`could not find native static library 'WebView2LoaderStatic', perhaps an -L flag is missing?`
+- 根因：`-L native` 已正确传入且文件就在该目录，但 GNU 版 rustc 解析静态库时只搜 `lib<name>.a`，不搜 `<name>.lib`。
+- 解决：build.rs 里把 `.lib` 再复制一份为 `libWebView2LoaderStatic.a`。
+
+#### 坑 15：MSVC 静态库引用 MinGW 没有的符号
+- 现象：`undefined reference to '__security_cookie'` / `'_Init_thread_header'` / `'?nothrow@std@@3Unothrow_t@1@B'`。
+- 根因：静态库由 MSVC 编译，引用 /GS 栈 cookie、线程安全静态初始化助手、MSVC STL 的 nothrow 与 placement new/delete。MinGW 的 CRT 和 libstdc++ 都不导出这些。
+- 解决：`src/msvc_crt.rs` 用 `#[no_mangle]` / `#[export_name]` 提供最小实现。placement new/delete 用泄漏的 `Vec` 实现，delete 时 `Vec::from_raw_parts` 重建再 drop。
+
+#### 坑 16：Rust 版本 API 差异
+- `Vec::into_raw_parts()` 返回三元组 `(*mut u8, usize, usize)`（不是二元组，也不是 NonNull）。
+- 不能显式调 `.drop()`（E0040），要用 `std::mem::drop(x)`。
+
+#### 坑 17：git commit -m 多行消息被 PowerShell 吃掉
+- 现象：消息里的 `"` 被 PowerShell 解释，git 报参数错误并打印 usage。
+- 解决：消息写入文件，用 `git commit -F <file>`。
+
+### v3 验证
+- objdump：exe 的 DLL 导入表只剩系统 DLL，**无 WebView2Loader**。
+- 纯净目录测试：目录里只放 exe（无任何 DLL），GUI 启动 15s 存活；`--auto` 无头清理 8 类、释放 360 MB。
+- selftest：total=true（3 项全过）。
+- 发布：GitHub Release v0.1.0，asset 与本地 exe SHA256 一致。
+
+### 发布
+- 仓库：https://github.com/leotse28/cache-cleaner
+- Release：https://github.com/leotse28/cache-cleaner/releases/tag/v0.1.0
+- asset：cache-cleaner-v0.1.0-x86_64.exe（5.22 MB，sha256 6d5bf63b...）
